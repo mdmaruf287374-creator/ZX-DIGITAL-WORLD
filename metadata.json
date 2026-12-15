@@ -1,0 +1,6 @@
+{
+  "name": "ZX™ SAILLS-BD-TOP-1",
+  "description": "৫০টি ডিজিটাল স্কিল শেখার পূর্ণাঙ্গ স্টেপ-বাই-স্টেপ ক্লাসরুম, ইউটিউব ভিডিও গাইড, প্রোগ্রেস ট্র্যাকিং ড্যাশবোর্ড, প্রোফাইল ও সার্টিফিকেট প্ল্যাটফর্ম।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token && request.auth.token.email.lower() == 'hassankhan333871@gmail.com')
+      );
+    }
+
+    function isValidBookmarks(list) {
+      return list is list && list.size() <= 50 && (list.size() == 0 || (list[0] is string && list[0].size() <= 64));
+    }
+
+    function isValidCompletedSteps(list) {
+      return list is list && list.size() <= 10 && (list.size() == 0 || list[0] is int);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'bio', 'district', 'learningGoal', 'bookmarks', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 60))
+        && (!('learningGoal' in data) || (data.learningGoal is string && data.learningGoal.size() <= 120))
+        && (!('bookmarks' in data) || isValidBookmarks(data.bookmarks))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillProgress(data, userId, skillId) {
+      return data.keys().hasAll(['ownerId', 'skillId', 'completedSteps', 'totalSteps', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'skillId', 'completedSteps', 'totalSteps', 'customVideoIds', 'note', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.skillId is string && data.skillId == skillId && isValidId(data.skillId)
+        && isValidCompletedSteps(data.completedSteps)
+        && data.totalSteps is int && data.totalSteps >= 1 && data.totalSteps <= 10
+        && (!('customVideoIds' in data) || (data.customVideoIds is map && data.customVideoIds.size() <= 10))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 600))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data, certId) {
+      return data.keys().hasAll(['certId', 'ownerId', 'recipientName', 'skillId', 'skillTitle', 'appName', 'issuedAt'])
+        && data.keys().hasOnly(['certId', 'ownerId', 'recipientName', 'skillId', 'skillTitle', 'appName', 'issuedAt'])
+        && data.certId is string && data.certId == certId && data.certId.size() >= 4 && data.certId.size() <= 64 && isValidId(data.certId)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && data.skillId is string && data.skillId.size() >= 1 && data.skillId.size() <= 64 && isValidId(data.skillId)
+        && data.skillTitle is string && data.skillTitle.size() >= 1 && data.skillTitle.size() <= 120
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100
+        && data.issuedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data, configId) {
+      return data.keys().hasAll(['configId', 'announcementBn', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['configId', 'announcementBn', 'updatedBy', 'updatedAt'])
+        && data.configId is string && data.configId == configId && isValidId(data.configId)
+        && data.announcementBn is string && data.announcementBn.size() <= 240
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillOverride(data, skillId) {
+      return data.keys().hasAll(['skillId', 'titleBn', 'appName', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['skillId', 'titleBn', 'subtitleBn', 'appName', 'launchUrl', 'downloadUrl', 'stepVideoIds', 'updatedBy', 'updatedAt'])
+        && data.skillId is string && data.skillId == skillId && data.skillId.size() <= 64 && isValidId(data.skillId)
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 140
+        && (!('subtitleBn' in data) || (data.subtitleBn is string && data.subtitleBn.size() <= 240))
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100
+        && (!('launchUrl' in data) || (data.launchUrl is string && data.launchUrl.size() <= 300))
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl.size() <= 300))
+        && (!('stepVideoIds' in data) || (data.stepVideoIds is map && data.stepVideoIds.size() <= 10))
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'district', 'learningGoal', 'bookmarks', 'updatedAt']);
+      allow delete: if false;
+
+      match /progress/{skillId} {
+        allow get: if isValidId(userId) && isValidId(skillId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(skillId) && isOwner(userId)
+          && isValidSkillProgress(incoming(), userId, skillId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(skillId) && isOwner(userId)
+          && isValidSkillProgress(incoming(), userId, skillId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().skillId == existing().skillId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completedSteps', 'customVideoIds', 'note', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(skillId) && isOwner(userId);
+      }
+    }
+
+    match /certificates/{certId} {
+      allow get: if isValidId(certId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(certId) && isSignedIn()
+        && isValidCertificate(incoming(), certId)
+        && incoming().issuedAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isValidId(configId) && isAdmin()
+        && isValidSiteConfig(incoming(), configId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) && isAdmin()
+        && isValidSiteConfig(incoming(), configId)
+        && incoming().configId == existing().configId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['announcementBn', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /skillOverrides/{skillId} {
+      allow get: if isValidId(skillId);
+      allow list: if resource.data.skillId is string;
+      allow create: if isValidId(skillId) && isAdmin()
+        && isValidSkillOverride(incoming(), skillId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(skillId) && isAdmin()
+        && isValidSkillOverride(incoming(), skillId)
+        && incoming().skillId == existing().skillId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titleBn', 'subtitleBn', 'appName', 'launchUrl', 'downloadUrl', 'stepVideoIds', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(skillId) && isAdmin();
+    }
+  }
+}

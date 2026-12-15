@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile and personal settings stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "learningGoal": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bookmarks": {
+          "type": "array",
+          "description": "Up to 50 bookmarked skill IDs"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "SkillProgress": {
+      "title": "SkillProgress",
+      "description": "Step-by-step completion progress and saved YouTube video overrides for one skill.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedSteps": {
+          "type": "array",
+          "description": "Completed step numbers (1-4)"
+        },
+        "totalSteps": {
+          "type": "number"
+        },
+        "customVideoIds": {
+          "type": "object",
+          "description": "Optional map of step number to saved 11-char YouTube video ID"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "skillId", "completedSteps", "totalSteps", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Earned skill completion certificate issued to a user upon 100% completion.",
+      "type": "object",
+      "properties": {
+        "certId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "skillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skillTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["certId", "ownerId", "recipientName", "skillId", "skillTitle", "appName", "issuedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global site announcement and admin settings.",
+      "type": "object",
+      "properties": {
+        "configId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "announcementBn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["configId", "announcementBn", "updatedBy", "updatedAt"]
+    },
+    "SkillOverride": {
+      "title": "SkillOverride",
+      "description": "Admin-managed title, app link, or Bengali YouTube video overrides per skill.",
+      "type": "object",
+      "properties": {
+        "skillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleBn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subtitleBn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "launchUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "stepVideoIds": {
+          "type": "object",
+          "description": "Map of step 1-4 to 11-char YouTube video IDs"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["skillId", "titleBn", "appName", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document."
+    },
+    "/users/{userId}/progress/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillProgress" },
+      "description": "Per-skill step completion and saved video progress."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Verified certificates earned by users."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable, admin-only writable global site configuration."
+    },
+    "/skillOverrides/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillOverride" },
+      "description": "Publicly readable, admin-only writable skill curriculum and video overrides."
+    }
+  }
+}
